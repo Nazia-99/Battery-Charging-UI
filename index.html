@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Charging</title>
+<link rel="stylesheet" href="code-with-nazia.css">
+</head>
+<body>
+
+<div class="screen">
+  <div class="ambient"></div>
+
+  <button class="pill" id="speedBtn" aria-label="Speed up charging">
+    <span class="bolt-badge">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="#5ce65c"/>
+      </svg>
+    </span>
+    Speed up charging
+  </button>
+
+  <div class="gauge-wrap">
+
+    <div class="icon-row">
+    <div class="battery-slot">
+      <div class="battery-beam"></div>
+      <div class="battery-icon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M13 3 6 13h5l-1 8 8-11h-5l1-7z" fill="#f5f2ef"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+    <div class="outer-ring"></div>
+
+
+    <div class="dial">
+      <div class="liquid-holder">
+        <svg class="wave-svg" id="waveSvg" viewBox="0 0 680 340" preserveAspectRatio="none">
+          <path id="wavePathBack" class="wave-path" fill="rgba(255,77,28,0.55)" d=""></path>
+          <path id="wavePathFront" class="wave-path" fill="#ff5722" d=""></path>
+        </svg>
+      </div>
+      <div class="readout">
+        <span class="bolt">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="#5ce65c"/>
+          </svg>
+        </span>
+        <span class="pct-number" id="pctNumber">18</span>
+        <span class="pct-sign">%</span>
+      </div>
+    </div>
+ 
+
+</div>
+
+
+  <div class="time-row">
+    <div class="time-block">
+      <div class="big" id="clockTime">10:23</div>
+      <div class="small" id="clockDate">11/28 Sunday</div>
+    </div>
+    <div class="divider"></div>
+    <div class="time-block">
+      <div class="big"><span id="hrs">3</span><span class="unit">h</span><span id="mins">6</span><span class="unit">m</span></div>
+      <div class="small">Full Charge takes about</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+  const dialSize = 340;              // px, matches .dial
+  const svgViewH = 340;
+  const pctNumberEl = document.getElementById('pctNumber');
+  const waveSvg = document.getElementById('waveSvg');
+  const backPath = document.getElementById('wavePathBack');
+  const frontPath = document.getElementById('wavePathFront');
+
+  let percent = 18;
+  const targetPercent = 18; // static like the screenshot, but we animate the fill in on load
+
+  // Build a wavy path across width 680, given a baseline y and amplitude
+  function buildWavePath(baselineY, amp, phase, height){
+    const w = 680;
+    let d = `M0,${baselineY}`;
+    const step = 20;
+    for(let x = 0; x <= w; x += step){
+      const y = baselineY + Math.sin((x / w) * Math.PI * 4 + phase) * amp;
+      d += ` L${x},${y}`;
+    }
+    d += ` L${w},${height} L0,${height} Z`;
+    return d;
+  }
+
+  function setLevel(pct){
+    // 0% => bottom of dial is at svg bottom (nothing visible above)
+    // 100% => wave near top
+    const fillHeight = (pct / 100) * svgViewH;
+    const baselineY = svgViewH - fillHeight;
+    waveSvg.style.bottom = '0px';
+    render(baselineY);
+  }
+
+  let t = 0;
+  let baseline = svgViewH - (percent/100)*svgViewH;
+
+  function render(newBaseline){
+    baseline = newBaseline;
+  }
+
+  function animate(){
+    t += 0.045;
+    const back = buildWavePath(baseline + 4, 6, t, svgViewH);
+    const front = buildWavePath(baseline, 7, t + 1.6, svgViewH);
+    backPath.setAttribute('d', back);
+    frontPath.setAttribute('d', front);
+    requestAnimationFrame(animate);
+  }
+
+  // init
+  setLevel(percent);
+  pctNumberEl.textContent = percent;
+  animate();
+
+  // Speed up charging button -> nudges percent up a little, for interactivity
+  document.getElementById('speedBtn').addEventListener('click', function(){
+    if(percent >= 100) return;
+    percent = Math.min(100, percent + 7);
+    pctNumberEl.textContent = percent;
+    setLevel(percent);
+
+    // recompute rough time remaining based on new percent (cosmetic)
+    const remainingPct = 100 - percent;
+    const totalMinutesAt18 = 186; // 3h6m at 18%
+    const minutesPerPct = totalMinutesAt18 / 82;
+    const remainingMinutes = Math.max(0, Math.round(remainingPct * minutesPerPct));
+    document.getElementById('hrs').textContent = Math.floor(remainingMinutes/60);
+    document.getElementById('mins').textContent = remainingMinutes % 60;
+  });
+
+  // live clock (purely decorative — starts from the screenshot's time and ticks forward)
+  function pad(n){ return n.toString().padStart(2,'0'); }
+  let clock = new Date();
+  clock.setHours(10,23,0,0);
+  function tickClock(){
+    clock = new Date(clock.getTime() + 1000);
+    document.getElementById('clockTime').textContent = pad(clock.getHours()) + ':' + pad(clock.getMinutes());
+  }
+  setInterval(tickClock, 1000);
+})();
+</script>
+
+</body>
+</html>
